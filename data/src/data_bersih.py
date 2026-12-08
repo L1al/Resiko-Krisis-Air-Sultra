@@ -1,20 +1,32 @@
 from pathlib import Path
 import pandas as pd
 
-raw_dir = Path("data/raw")
-files = sorted(raw_dir.glob("*.csv")) + sorted(raw_dir.glob("*.xlsx")) + sorted(raw_dir.glob("*.xls"))
+base_dir = Path(__file__).resolve().parent.parent  # mengarah ke ...\Ai 2\data
+raw_dir = base_dir / "raw"
 
-print(f"Ditemukan {len(files)} file:")
-for f in files:
-    print("-", f.name)
+# Ambil semua file CSV dan Excel secara rekursif (termasuk di dalam subfolder)
+patterns = ["*.csv", "*.CSV", "*.xlsx", "*.XLSX", "*.xls", "*.XLS"]
+files = []
+for pat in patterns:
+  files.extend(raw_dir.rglob(pat))
 
-# Intip 10 baris pertama dan 5 baris terakhir dari file pertama sebagai contoh
-if files:
-    sample_path = files[0]
-    print(f"\n=== Contoh isi: {sample_path.name} ===")
-    if sample_path.suffix.lower() == ".csv":
-        df_sample = pd.read_csv(sample_path, header=None)
+# Urutkan dan hindari duplikat jika ada
+files = sorted(set(files))
+
+for file_path in files:
+  print("\n" + "=" * 70)
+  print("FILE:", file_path.relative_to(raw_dir))
+  try:
+    if file_path.suffix.lower() == ".csv":
+      with open(file_path, "r", encoding="utf-8", errors="replace") as fp:
+        for _ in range(6):
+          line = fp.readline()
+          if not line:
+            break
+          print(" ", line.strip()[:150])
     else:
-        df_sample = pd.read_excel(sample_path, header=None)
-    print(df_sample.head(10))
-    print(df_sample.tail(5))
+      df_xl = pd.read_excel(file_path)
+      print("  Kolom Excel:", list(df_xl.columns[:8]))
+      print(df_xl.head(2))
+  except Exception as e:
+    print("  Gagal baca:", e)
