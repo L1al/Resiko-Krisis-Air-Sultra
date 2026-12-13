@@ -169,7 +169,6 @@ def main():
         print(f"{nama} CV Macro F1: {mean_f1:.4f} ± {std_f1:.4f}")
     # ------------------------------------------
 
-    # Melatih model final menggunakan seluruh data latih
     lda = Pipeline([('sc', StandardScaler()), ('clf', LinearDiscriminantAnalysis())]).fit(X_train, y_train)
     qda = Pipeline([('sc', StandardScaler()), ('clf', QuadraticDiscriminantAnalysis(reg_param=0.1))]).fit(X_train, y_train)
     pred_lda, pred_qda = lda.predict(X_test), qda.predict(X_test)
@@ -183,18 +182,10 @@ def main():
         "Persistensi": float(accuracy_score(y_test, pred_persis)),
         "Klimatologi": float(accuracy_score(y_test[pred_klim.notna()], pred_klim.dropna())),
     }
-    print("\n--- BASELINE (akurasi uji) ---", {k: round(v, 4) for k, v in baseline.items()})
-
-    for nama, p in [("LDA", pred_lda), ("QDA", pred_qda)]:
-        print(f"\n--- {nama} ---")
-        print(classification_report(y_test, p))
-        print("Confusion matrix (baris=aktual, kolom=prediksi) urutan", KELAS)
-        print(confusion_matrix(y_test, p, labels=KELAS))
 
     ben_l, ben_q = (pred_lda == y_test.to_numpy()), (pred_qda == y_test.to_numpy())
     b, c = int((ben_l & ~ben_q).sum()), int((~ben_l & ben_q).sum())
     p_mc = float(binomtest(min(b, c), b + c, 0.5).pvalue) if b + c > 0 else 1.0
-    print(f"\nMcNemar LDA vs QDA: LDA-benar-QDA-salah={b}, QDA-benar-LDA-salah={c}, p={p_mc:.3f}")
 
     metrik = {
         nama: {"Accuracy": float(accuracy_score(y_test, p)),
@@ -205,7 +196,7 @@ def main():
     }
     metrik["Baseline"] = baseline
     metrik["McNemar"] = {"lda_benar_qda_salah": b, "qda_benar_lda_salah": c, "p_value": p_mc}
-    metrik["CrossValidation"] = cv_results # Simpan hasil CV ke JSON
+    metrik["CrossValidation"] = cv_results
     
     with open("models/metrik_evaluasi.json", "w") as f:
         json.dump(metrik, f, indent=4)
@@ -238,7 +229,6 @@ def main():
 
     df_hasil = pd.DataFrame(hasil)
     df_hasil.to_csv("models/Laporan_Risiko_Sultra.csv", index=False)
-    print(df_hasil.to_string(index=False))
 
 if __name__ == "__main__":
     main()
