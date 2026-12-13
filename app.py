@@ -88,7 +88,7 @@ with tab1:
             df_raw = pd.read_csv('data/iklim_harian.csv')
             df_raw['tanggal'] = pd.to_datetime(df_raw['tanggal'])
             df_tren = df_raw[df_raw['wilayah'].str.contains('Kendari', case=False)].copy()
-            df_tren = df_tren.set_index('tanggal').resample('M')['curah_hujan_mm'].sum().reset_index()
+            df_tren = df_tren.set_index('tanggal').resample('ME')['curah_hujan_mm'].sum().reset_index()
             
             st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db")
             st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino (kemarau panjang).")
