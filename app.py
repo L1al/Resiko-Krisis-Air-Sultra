@@ -190,7 +190,7 @@ with tab3:
                 st.markdown("**Confusion Matrix Heatmap**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
                 # Memberikan warna gradient (semakin gelap semakin tinggi nilainya)
-                st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'), use_container_width=True)
+                st.dataframe(cm_df, use_container_width=True)
 
         st.markdown("---")
         st.subheader("Analisis Baseline & Uji McNemar")
