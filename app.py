@@ -8,7 +8,7 @@ import altair as alt
 
 from train_model import hitung_risiko
 
-# 1. Konfigurasi Halaman (Tetap wide, namun sidebar akan membuat area utama lebih fokus)
+# 1. Konfigurasi Halaman
 st.set_page_config(
     page_title="Sistem Peringatan Dini Krisis Air Sultra", 
     layout="wide", 
@@ -17,14 +17,14 @@ st.set_page_config(
 
 # --- SIDEBAR NAVIGASI ---
 with st.sidebar:
-    st.image("https://cdn-icons-png.flaticon.com/512/3126/3126647.png", width=80) # Ikon opsional
+    st.image("https://cdn-icons-png.flaticon.com/512/3126/3126647.png", width=80)
     st.title("Menu Navigasi")
     menu = st.radio(
         "Pilih Halaman:",
         ["📊 Hasil Prediksi", "🔍 Simulasi Prediksi", "📈 Evaluasi Model"]
     )
     st.markdown("---")
-    st.caption("Proyek Final (UAS) Kecerdasan Buatan - Universitas Halu Oleo")
+    st.caption("Proyek Final (UAS) Kecerdasan Buatan - Teknik Informatika UHO")
 
 # Load Model
 @st.cache_resource
@@ -117,13 +117,10 @@ if menu == "📊 Hasil Prediksi":
 elif menu == "🔍 Simulasi Prediksi":
     st.header("Simulasi Prediksi (Data Baru)")
     
-    # Pilihan Mode (Mudah vs Manual)
     mode = st.radio("Pilih Mode Simulasi:", ["Mode Mudah", "Mode Manual"], horizontal=True)
     st.markdown("---")
 
     daftar_wilayah = sorted(klim_tabel.keys())
-    
-    # Daftar nama bulan
     daftar_bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", 
                     "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
     
@@ -132,31 +129,27 @@ elif menu == "🔍 Simulasi Prediksi":
         with col_wil:
             wilayah = st.selectbox("Pilih Wilayah:", daftar_wilayah)
         with col_bulan:
-            # Menggunakan Selectbox untuk Bulan (Default: November / index 10)
             bulan_pilihan = st.selectbox("Pilih Bulan:", daftar_bulan, index=10)
-            # Mengubah nama bulan kembali menjadi angka (1-12) untuk diproses model
             bulan = daftar_bulan.index(bulan_pilihan) + 1
 
-        # Tampilan Berdasarkan Mode
         if mode == "Mode Mudah":
             st.subheader("Pilih Kondisi Cuaca Bulan Ini")
-            st.caption("Sistem akan otomatis menyesuaikan parameter teknis (seperti penguapan dan akumulasi hujan) di balik layar.")
+            st.caption("Sistem akan otomatis menyesuaikan parameter teknis di balik layar.")
             
             kondisi = st.selectbox("Bagaimana kondisi cuaca di wilayah Anda bulan ini?", 
                                    ["Normal (Biasa Saja)", "Sangat Panas & Kering (Kemarau)", "Sering Hujan Lebat"])
             
-            # Logika Auto-Fill untuk Orang Awam
             if "Sangat Panas" in kondisi:
                 suhu, hujan, et0, hujan_3bln = 35.0, 10.0, 180.0, 50.0
             elif "Sering Hujan" in kondisi:
                 suhu, hujan, et0, hujan_3bln = 27.0, 400.0, 80.0, 800.0
-            else: # Normal
+            else:
                 suhu, hujan, et0, hujan_3bln = 30.0, 150.0, 120.0, 400.0
                 
             st.info(f"**Parameter Sistem:** Suhu: {suhu}°C | Hujan: {hujan} mm | Penguapan: {et0} mm")
             kerentanan = kerentanan_map.get(wilayah, "Sedang")
 
-        else: # Mode Manual
+        else:
             col1, col2 = st.columns(2)
             with col1:
                 st.subheader("Cuaca (Input ML)")
@@ -176,7 +169,6 @@ elif menu == "🔍 Simulasi Prediksi":
     if submit:
         klim_w = klim_tabel[wilayah]
         bulan_next = bulan % 12 + 1
-        # Karena bulan dari index 0-11, kita kurangi 1 untuk akses list klim_w
         klim_now, klim_next = klim_w[bulan], klim_w[bulan_next]
 
         input_df = pd.DataFrame([{
@@ -224,19 +216,25 @@ elif menu == "📈 Evaluasi Model":
                                  (col2, 'QDA', 'Quadratic Discriminant Analysis (QDA)')]:
             with col:
                 st.subheader(judul)
+                
+                # Metrik Utama
                 m1, m2 = st.columns(2)
                 m1.metric("Akurasi", f"{metrik[nama]['Accuracy']*100:.2f}%")
                 m2.metric("Macro F1", f"{metrik[nama]['Macro_F1']:.4f}")
                 
+                # Tampilkan Cross-Validation
+                if 'CrossValidation' in metrik:
+                    cv_data = metrik['CrossValidation'][nama]
+                    st.info(f"**Uji Stabilitas (5-Fold TimeSeries CV):**\n"
+                            f"F1-Score: {cv_data['Mean_F1']:.4f} ± {cv_data['Std_F1']:.4f}")
+                
                 st.markdown("**Classification Report**")
                 df_report = pd.DataFrame(metrik[nama]['Report']).transpose()
                 df_report = df_report.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
-                # Menghapus use_container_width agar tabel lebih compact
                 st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"))
                 
                 st.markdown("**Confusion Matrix Heatmap**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
-                # Menghapus use_container_width agar heatmap lebih compact
                 st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'))
 
         st.markdown("---")
