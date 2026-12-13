@@ -114,27 +114,31 @@ if menu == "📊 Hasil Prediksi":
 # ==========================================
 # HALAMAN 2: SIMULASI PREDIKSI
 # ==========================================
-# ==========================================
-# TAB 2: SIMULASI PREDIKSI (Mode Ahli & Awam)
-# ==========================================
 elif menu == "🔍 Simulasi Prediksi":
     st.header("Simulasi Prediksi (Data Baru)")
     
-    # Pilihan Mode
-    mode = st.radio("Pilih Mode Simulasi:", ["Mode Awam (Mudah)", "Mode Ahli (Manual)"], horizontal=True)
+    # Pilihan Mode (Mudah vs Manual)
+    mode = st.radio("Pilih Mode Simulasi:", ["Mode Mudah", "Mode Manual"], horizontal=True)
     st.markdown("---")
 
     daftar_wilayah = sorted(klim_tabel.keys())
+    
+    # Daftar nama bulan
+    daftar_bulan = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", 
+                    "Juli", "Agustus", "September", "Oktober", "November", "Desember"]
     
     with st.form("form_simulasi"):
         col_wil, col_bulan = st.columns(2)
         with col_wil:
             wilayah = st.selectbox("Pilih Wilayah:", daftar_wilayah)
         with col_bulan:
-            bulan = st.slider("Bulan (1-12):", min_value=1, max_value=12, value=11)
+            # Menggunakan Selectbox untuk Bulan (Default: November / index 10)
+            bulan_pilihan = st.selectbox("Pilih Bulan:", daftar_bulan, index=10)
+            # Mengubah nama bulan kembali menjadi angka (1-12) untuk diproses model
+            bulan = daftar_bulan.index(bulan_pilihan) + 1
 
         # Tampilan Berdasarkan Mode
-        if mode == "Mode Awam (Mudah)":
+        if mode == "Mode Mudah":
             st.subheader("Pilih Kondisi Cuaca Bulan Ini")
             st.caption("Sistem akan otomatis menyesuaikan parameter teknis (seperti penguapan dan akumulasi hujan) di balik layar.")
             
@@ -150,11 +154,9 @@ elif menu == "🔍 Simulasi Prediksi":
                 suhu, hujan, et0, hujan_3bln = 30.0, 150.0, 120.0, 400.0
                 
             st.info(f"**Parameter Sistem:** Suhu: {suhu}°C | Hujan: {hujan} mm | Penguapan: {et0} mm")
-            
-            opsi = ["Rendah", "Sedang", "Tinggi"]
             kerentanan = kerentanan_map.get(wilayah, "Sedang")
 
-        else: # Mode Ahli (Manual)
+        else: # Mode Manual
             col1, col2 = st.columns(2)
             with col1:
                 st.subheader("Cuaca (Input ML)")
@@ -174,7 +176,8 @@ elif menu == "🔍 Simulasi Prediksi":
     if submit:
         klim_w = klim_tabel[wilayah]
         bulan_next = bulan % 12 + 1
-        klim_now, klim_next = klim_w[bulan], klim_w[bulan_next]
+        # Karena bulan dari index 0-11, kita kurangi 1 untuk akses list klim_w
+        klim_now, klim_next = klim_w[bulan-1], klim_w[bulan_next-1]
 
         input_df = pd.DataFrame([{
             'curah_hujan_mm': hujan, 'suhu_rata_c': suhu, 'suhu_maks_c': suhu + 2,
