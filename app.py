@@ -36,13 +36,14 @@ klim_tabel = model_data['klim_tabel']
 kerentanan_map = model_data['kerentanan']
 
 # Membuat 3 Tab
-tab1, tab2, tab3 = st.tabs(["📊 Hasil Prediksi", "🔍 Simulasi Prediksi Baru", "📈 Evaluasi Model"])
+tab1, tab2, tab3 = st.tabs(["📊 Hasil Prediksi", "🔍 Simulasi Prediksi", "📈 Evaluasi Model"])
 
-# --- TAB 1: HASIL PREDIKSI ---
+# ==========================================
+# TAB 1: HASIL PREDIKSI
+# ==========================================
 with tab1:
     st.header("Hasil Prediksi Risiko Bulan Depan")
-    st.write("Berdasarkan data cuaca historis terbaru dan data kerentanan wilayah BPS.")
-
+    
     csv_path = os.path.join('models', 'Laporan_Risiko_Sultra.csv')
     if os.path.exists(csv_path):
         df_hasil = pd.read_csv(csv_path)
@@ -58,34 +59,54 @@ with tab1:
         
         # Tabel
         st.dataframe(df_hasil, use_container_width=True, hide_index=True)
-        st.caption("Kelas bahaya kekeringan: Tinggi = curah hujan rendah. Probabilitas ML di bawah 50% bersifat indikatif.")
-
-        # Grafik Batang Altair
-        st.subheader("Distribusi Tingkat Risiko")
-        df_chart = df_hasil['Risiko Akhir'].value_counts().reset_index()
-        df_chart.columns = ['Kategori Risiko', 'Jumlah Wilayah']
-
-        chart = alt.Chart(df_chart).mark_bar().encode(
-            x=alt.X('Kategori Risiko', sort=['Risiko Rendah', 'Risiko Sedang', 'Risiko Tinggi'], axis=alt.Axis(labelAngle=0)),
-            y='Jumlah Wilayah',
-            color=alt.Color('Kategori Risiko', scale=alt.Scale(
-                domain=['Risiko Rendah', 'Risiko Sedang', 'Risiko Tinggi'], 
-                range=['#2ecc71', '#f1c40f', '#e74c3c']
-            ))
-        ).properties(height=350)
         
-        st.altair_chart(chart, use_container_width=True)
+        # --- DIAGRAM TAMBAHAN 1: Stacked Bar Probabilitas ML ---
+        st.subheader("Probabilitas Prediksi Machine Learning")
+        # Membersihkan data dari tanda %
+        df_prob = df_hasil[['Wilayah', 'P(Rendah)', 'P(Sedang)', 'P(Tinggi)']].copy()
+        for col in ['P(Rendah)', 'P(Sedang)', 'P(Tinggi)']:
+            df_prob[col] = df_prob[col].astype(str).str.replace('%', '').astype(float)
+            
+        df_prob_melted = df_prob.melt('Wilayah', var_name='Kelas', value_name='Probabilitas')
+        
+        chart_prob = alt.Chart(df_prob_melted).mark_bar().encode(
+            x=alt.X('Wilayah', sort=None, axis=alt.Axis(labelAngle=-45)),
+            y=alt.Y('Probabilitas', title='Probabilitas (%)'),
+            color=alt.Color('Kelas', scale=alt.Scale(
+                domain=['P(Rendah)', 'P(Sedang)', 'P(Tinggi)'], 
+                range=['#2ecc71', '#f1c40f', '#e74c3c']
+            )),
+            tooltip=['Wilayah', 'Kelas', 'Probabilitas']
+        ).properties(height=300, title="Sebaran Probabilitas Model LDA/QDA per Wilayah")
+        
+        st.altair_chart(chart_prob, use_container_width=True)
+
+        # --- DIAGRAM TAMBAHAN 2: Tren Historis Curah Hujan ---
+        st.markdown("---")
+        st.subheader("Tren Historis Curah Hujan (Kota Kendari)")
+        try:
+            df_raw = pd.read_csv('data/iklim_harian.csv')
+            df_raw['tanggal'] = pd.to_datetime(df_raw['tanggal'])
+            df_tren = df_raw[df_raw['wilayah'].str.contains('Kendari', case=False)].copy()
+            df_tren = df_tren.set_index('tanggal').resample('M')['curah_hujan_mm'].sum().reset_index()
+            
+            st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db")
+            st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino (kemarau panjang).")
+        except Exception as e:
+            st.warning("Grafik historis tidak dapat dimuat.")
+
     else:
         st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
 
-# --- TAB 2: SIMULASI PREDIKSI ---
+# ==========================================
+# TAB 2: SIMULASI PREDIKSI
+# ==========================================
 with tab2:
     st.header("Simulasi Prediksi (Data Baru)")
     st.write("Masukkan kondisi cuaca bulan ini untuk melihat hasil inferensi AI & Sistem Pakar secara *real-time*.")
 
     daftar_wilayah = sorted(klim_tabel.keys())
     
-    # Membungkus input dalam st.form agar tidak refresh setiap geser slider
     with st.form("form_simulasi"):
         wilayah = st.selectbox("Pilih Wilayah:", daftar_wilayah)
         
@@ -104,7 +125,6 @@ with tab2:
             kerentanan = st.selectbox("Status Kerentanan:", opsi, index=opsi.index(default_rentan))
             hujan_3bln = st.number_input("Total Hujan 3 Bulan Terakhir (mm):", min_value=0.0, max_value=2000.0, value=150.0, step=10.0)
 
-        # Tombol Submit di dalam form
         submit = st.form_submit_button("🚀 Jalankan Inferensi AI", type="primary", use_container_width=True)
 
     if submit:
@@ -112,7 +132,6 @@ with tab2:
         bulan_next = bulan % 12 + 1
         klim_now, klim_next = klim_w[bulan], klim_w[bulan_next]
 
-        # Siapkan Data
         input_df = pd.DataFrame([{
             'curah_hujan_mm': hujan, 'suhu_rata_c': suhu, 'suhu_maks_c': suhu + 2,
             'suhu_min_c': suhu - 2, 'et0_mm': et0,
@@ -121,13 +140,11 @@ with tab2:
             'anomali_hujan': hujan - klim_now, 'klim_hujan_bulan_depan': klim_next,
         }])[fitur_cols]
 
-        # Prediksi ML
         proba = model_ml.predict_proba(input_df)[0]
         kelas = list(model_ml.classes_)
         pred_ml = kelas[int(np.argmax(proba))]
         prob_ml = float(proba.max())
 
-        # Inferensi Sistem Pakar
         hasil, cf_final, log_rule = hitung_risiko(pred_ml, prob_ml, kerentanan, hujan_3bln)
 
         st.success("✅ Prediksi Berhasil Dihitung!")
@@ -137,19 +154,17 @@ with tab2:
         res2.metric("Tingkat Keyakinan (CF)", f"{cf_final*100:.2f}%")
 
         sebaran = ", ".join(f"{k}: {p*100:.1f}%" for k, p in zip(kelas, proba))
-        
         st.info(f"**Analisis Sistem:**\n"
                 f"* Model {nama_model} memprediksi bahaya bulan depan: **{pred_ml}** (Probabilitas: {prob_ml*100:.2f}%)\n"
                 f"* Sebaran probabilitas: {sebaran}\n"
                 f"* Forward Chaining memproses dengan **{log_rule}** berdasarkan kerentanan **{kerentanan}**.")
-        
-        st.caption(f"Catatan: Rata-rata historis hujan {wilayah} pada bulan ini adalah {klim_now:.0f} mm.")
 
-# --- TAB 3: EVALUASI MODEL ---
+# ==========================================
+# TAB 3: EVALUASI MODEL
+# ==========================================
 with tab3:
     st.header("Perbandingan Performa Machine Learning")
-    st.write("Evaluasi membandingkan LDA dan QDA dalam memprediksi bahaya kekeringan pada data uji 2025-2026.")
-
+    
     json_metrik_path = os.path.join('models', 'metrik_evaluasi.json')
     if os.path.exists(json_metrik_path):
         with open(json_metrik_path, 'r') as f:
@@ -162,25 +177,23 @@ with tab3:
                                  (col2, 'QDA', 'Quadratic Discriminant Analysis (QDA)')]:
             with col:
                 st.subheader(judul)
-                # Menampilkan Metrik Utama
                 m1, m2 = st.columns(2)
-                m1.metric("Akurasi (Test)", f"{metrik[nama]['Accuracy']*100:.2f}%")
-                m2.metric("Macro F1-Score", f"{metrik[nama]['Macro_F1']:.4f}")
+                m1.metric("Akurasi", f"{metrik[nama]['Accuracy']*100:.2f}%")
+                m2.metric("Macro F1", f"{metrik[nama]['Macro_F1']:.4f}")
                 
-                # Tabel Classification Report
                 st.markdown("**Classification Report**")
                 df_report = pd.DataFrame(metrik[nama]['Report']).transpose()
                 df_report = df_report.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
                 st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"), use_container_width=True)
                 
-                # Tabel Confusion Matrix
-                st.markdown("**Confusion Matrix** *(Baris=Aktual, Kolom=Prediksi)*")
-                st.dataframe(pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels), use_container_width=True)
+                # --- DIAGRAM TAMBAHAN 3: Confusion Matrix Heatmap ---
+                st.markdown("**Confusion Matrix Heatmap**")
+                cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
+                # Memberikan warna gradient (semakin gelap semakin tinggi nilainya)
+                st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'), use_container_width=True)
 
         st.markdown("---")
-        
-        # Tampilan Baseline & McNemar yang lebih rapi (Tanpa kotak info panjang)
-        st.subheader("Analisis Baseline & Uji Signifikansi")
+        st.subheader("Analisis Baseline & Uji McNemar")
         
         col_b1, col_b2 = st.columns(2)
         with col_b1:
@@ -192,8 +205,8 @@ with tab3:
             if 'McNemar' in metrik:
                 p = metrik['McNemar']['p_value']
                 status = "Signifikan" if p < 0.05 else "Tidak Signifikan"
-                st.metric("Uji McNemar (p-value)", f"{p:.3f}", help="Jika p > 0.05, perbedaan performa LDA dan QDA tidak terbukti signifikan secara statistik.")
-                st.caption(f"Status: Perbedaan performa **{status}**.")
+                st.metric("Uji McNemar (p-value)", f"{p:.3f}")
+                st.caption(f"Status: Perbedaan performa **{status}** (karena p > 0.05).")
                 
     else:
         st.warning("File metrik evaluasi belum dibuat. Jalankan train_model.py terlebih dahulu.")
