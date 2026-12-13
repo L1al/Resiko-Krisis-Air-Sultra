@@ -114,29 +114,60 @@ if menu == "📊 Hasil Prediksi":
 # ==========================================
 # HALAMAN 2: SIMULASI PREDIKSI
 # ==========================================
+# ==========================================
+# TAB 2: SIMULASI PREDIKSI (Mode Ahli & Awam)
+# ==========================================
 elif menu == "🔍 Simulasi Prediksi":
     st.header("Simulasi Prediksi (Data Baru)")
-    st.write("Masukkan kondisi cuaca bulan ini untuk melihat hasil inferensi AI & Sistem Pakar secara *real-time*.")
+    
+    # Pilihan Mode
+    mode = st.radio("Pilih Mode Simulasi:", ["Mode Awam (Mudah)", "Mode Ahli (Manual)"], horizontal=True)
+    st.markdown("---")
 
     daftar_wilayah = sorted(klim_tabel.keys())
     
     with st.form("form_simulasi"):
-        wilayah = st.selectbox("Pilih Wilayah:", daftar_wilayah)
-        
-        col1, col2 = st.columns(2)
-        with col1:
-            st.subheader("Cuaca (Input ML)")
-            suhu = st.number_input("Suhu Rata-rata (°C):", min_value=20.0, max_value=40.0, value=30.0, step=0.5)
-            hujan = st.number_input("Curah Hujan Bulan Ini (mm):", min_value=0.0, max_value=1000.0, value=50.0, step=10.0)
-            et0 = st.number_input("Penguapan (ET0 mm):", min_value=0.0, max_value=300.0, value=120.0, step=5.0)
+        col_wil, col_bulan = st.columns(2)
+        with col_wil:
+            wilayah = st.selectbox("Pilih Wilayah:", daftar_wilayah)
+        with col_bulan:
             bulan = st.slider("Bulan (1-12):", min_value=1, max_value=12, value=11)
 
-        with col2:
-            st.subheader("Kerentanan (Input BPS)")
+        # Tampilan Berdasarkan Mode
+        if mode == "Mode Awam (Mudah)":
+            st.subheader("Pilih Kondisi Cuaca Bulan Ini")
+            st.caption("Sistem akan otomatis menyesuaikan parameter teknis (seperti penguapan dan akumulasi hujan) di balik layar.")
+            
+            kondisi = st.selectbox("Bagaimana kondisi cuaca di wilayah Anda bulan ini?", 
+                                   ["Normal (Biasa Saja)", "Sangat Panas & Kering (Kemarau)", "Sering Hujan Lebat"])
+            
+            # Logika Auto-Fill untuk Orang Awam
+            if "Sangat Panas" in kondisi:
+                suhu, hujan, et0, hujan_3bln = 35.0, 10.0, 180.0, 50.0
+            elif "Sering Hujan" in kondisi:
+                suhu, hujan, et0, hujan_3bln = 27.0, 400.0, 80.0, 800.0
+            else: # Normal
+                suhu, hujan, et0, hujan_3bln = 30.0, 150.0, 120.0, 400.0
+                
+            st.info(f"**Parameter Sistem:** Suhu: {suhu}°C | Hujan: {hujan} mm | Penguapan: {et0} mm")
+            
             opsi = ["Rendah", "Sedang", "Tinggi"]
-            default_rentan = kerentanan_map.get(wilayah, "Sedang")
-            kerentanan = st.selectbox("Status Kerentanan:", opsi, index=opsi.index(default_rentan))
-            hujan_3bln = st.number_input("Total Hujan 3 Bulan Terakhir (mm):", min_value=0.0, max_value=2000.0, value=150.0, step=10.0)
+            kerentanan = kerentanan_map.get(wilayah, "Sedang")
+
+        else: # Mode Ahli (Manual)
+            col1, col2 = st.columns(2)
+            with col1:
+                st.subheader("Cuaca (Input ML)")
+                suhu = st.number_input("Suhu Rata-rata (°C):", min_value=20.0, max_value=40.0, value=30.0, step=0.5)
+                hujan = st.number_input("Curah Hujan Bulan Ini (mm):", min_value=0.0, max_value=1000.0, value=50.0, step=10.0)
+                et0 = st.number_input("Penguapan (ET0 mm):", min_value=0.0, max_value=300.0, value=120.0, step=5.0)
+
+            with col2:
+                st.subheader("Kerentanan (Input BPS)")
+                opsi = ["Rendah", "Sedang", "Tinggi"]
+                default_rentan = kerentanan_map.get(wilayah, "Sedang")
+                kerentanan = st.selectbox("Status Kerentanan:", opsi, index=opsi.index(default_rentan))
+                hujan_3bln = st.number_input("Total Hujan 3 Bulan Terakhir (mm):", min_value=0.0, max_value=2000.0, value=150.0, step=10.0)
 
         submit = st.form_submit_button("🚀 Jalankan Inferensi AI", type="primary", use_container_width=True)
 
