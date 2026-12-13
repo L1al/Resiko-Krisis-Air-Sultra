@@ -29,7 +29,7 @@ except Exception as e:
     st.stop()
 
 # 3. Tampilan Tab
-tab1, tab2 = st.tabs(["📊 Hasil Prediksi 17 Wilayah", "🔍 Simulasi Prediksi Baru"])
+tab1, tab2, tab3 = st.tabs(["📊 Hasil Prediksi", "🔍 Simulasi Prediksi Baru", "📈 Evaluasi Model (LDA vs QDA)"])
 
 # --- TAB 1: HASIL PREDIKSI ---
 with tab1:
@@ -50,9 +50,21 @@ with tab1:
         # Tampilkan Tabel
         st.dataframe(df_hasil, use_container_width=True)
         
-        # Grafik Distribusi
+               # Grafik Distribusi (Menggunakan Altair agar teks horizontal)
         st.subheader("Grafik Jumlah Wilayah Berdasarkan Tingkat Risiko")
-        st.bar_chart(df_hasil['Risiko Akhir'].value_counts())
+        
+        # Menyiapkan data untuk grafik
+        df_chart = df_hasil['Risiko Akhir'].value_counts().reset_index()
+        df_chart.columns = ['Kategori Risiko', 'Jumlah Wilayah']
+        
+        # Membuat grafik batang dengan teks horizontal (labelAngle=0)
+        chart = alt.Chart(df_chart).mark_bar().encode(
+            x=alt.X('Kategori Risiko', sort=['Risiko Rendah', 'Risiko Sedang', 'Risiko Tinggi'], axis=alt.Axis(labelAngle=0)),
+            y='Jumlah Wilayah',
+            color=alt.Color('Kategori Risiko', scale=alt.Scale(domain=['Risiko Rendah', 'Risiko Sedang', 'Risiko Tinggi'], range=['#2ecc71', '#f1c40f', '#e74c3c']))
+        ).properties(height=400)
+        
+        st.altair_chart(chart, use_container_width=True)
     else:
         st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
 
@@ -127,3 +139,40 @@ with tab2:
                     f"* Forward Chaining memproses dengan **{log_rule}** berdasarkan status kerentanan wilayah.")
         else:
             st.error("Kombinasi aturan tidak ditemukan di Rule Base.")
+
+# --- TAB 3: EVALUASI MODEL ---
+with tab3:
+    st.header("Perbandingan Performa Machine Learning")
+    st.write("Evaluasi dilakukan untuk membandingkan algoritma LDA dan QDA dalam memprediksi tingkat bahaya cuaca (Tinggi/Sedang/Rendah).")
+    
+    json_metrik_path = os.path.join('models', 'metrik_evaluasi.json')
+    if os.path.exists(json_metrik_path):
+        with open(json_metrik_path, 'r') as f:
+            metrik = json.load(f)
+            
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            st.subheader("Linear Discriminant Analysis (LDA)")
+            st.metric("Akurasi (Test)", f"{metrik['LDA']['Accuracy']*100:.2f}%")
+            st.metric("Macro F1-Score", f"{metrik['LDA']['Macro_F1']:.4f}")
+            
+            # Tabel Classification Report LDA
+            df_report_lda = pd.DataFrame(metrik['LDA']['Report']).transpose()
+            df_report_lda = df_report_lda.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
+            st.dataframe(df_report_lda[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"))
+            
+        with col2:
+            st.subheader("Quadratic Discriminant Analysis (QDA)")
+            st.metric("Akurasi (Test)", f"{metrik['QDA']['Accuracy']*100:.2f}%")
+            st.metric("Macro F1-Score", f"{metrik['QDA']['Macro_F1']:.4f}")
+            
+            # Tabel Classification Report QDA
+            df_report_qda = pd.DataFrame(metrik['QDA']['Report']).transpose()
+            df_report_qda = df_report_qda.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
+            st.dataframe(df_report_qda[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"))
+            
+        st.info("Kesimpulan: Berdasarkan evaluasi, LDA menunjukkan performa yang lebih stabil dan akurasi yang sedikit lebih tinggi dibandingkan QDA dalam mengklasifikasikan kondisi cuaca ekstrem.")
+        
+    else:
+        st.warning("File metrik evaluasi belum dibuat. Jalankan train_model.py terlebih dahulu.")
