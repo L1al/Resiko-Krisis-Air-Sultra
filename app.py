@@ -8,10 +8,10 @@ import altair as alt
 
 from train_model import hitung_risiko
 
-# 1. Konfigurasi Halaman (Menggunakan layout centered agar tidak melar)
+# 1. Konfigurasi Halaman (Menggunakan layout WIDE agar penuh)
 st.set_page_config(
     page_title="Sistem Peringatan Dini Krisis Air Sultra", 
-    layout="centered", 
+    layout="wide", 
     page_icon="💧"
 )
 
@@ -48,7 +48,7 @@ with tab1:
     if os.path.exists(csv_path):
         df_hasil = pd.read_csv(csv_path)
 
-        # Metrik Utama
+        # Metrik Utama (4 Kolom)
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Total Wilayah", len(df_hasil))
         col2.metric("Risiko Tinggi", len(df_hasil[df_hasil['Risiko Akhir'] == 'Risiko Tinggi']), delta_color="inverse")
@@ -57,43 +57,46 @@ with tab1:
 
         st.markdown("---")
         
-        # Tabel
+        # Tabel Data (Full width)
+        st.subheader("Tabel Prediksi 17 Kabupaten/Kota")
         st.dataframe(df_hasil, use_container_width=True, hide_index=True)
         
-        # --- DIAGRAM TAMBAHAN 1: Stacked Bar Probabilitas ML ---
-        st.subheader("Probabilitas Prediksi Machine Learning")
-        # Membersihkan data dari tanda %
-        df_prob = df_hasil[['Wilayah', 'P(Rendah)', 'P(Sedang)', 'P(Tinggi)']].copy()
-        for col in ['P(Rendah)', 'P(Sedang)', 'P(Tinggi)']:
-            df_prob[col] = df_prob[col].astype(str).str.replace('%', '').astype(float)
-            
-        df_prob_melted = df_prob.melt('Wilayah', var_name='Kelas', value_name='Probabilitas')
-        
-        chart_prob = alt.Chart(df_prob_melted).mark_bar().encode(
-            x=alt.X('Wilayah', sort=None, axis=alt.Axis(labelAngle=-45)),
-            y=alt.Y('Probabilitas', title='Probabilitas (%)'),
-            color=alt.Color('Kelas', scale=alt.Scale(
-                domain=['P(Rendah)', 'P(Sedang)', 'P(Tinggi)'], 
-                range=['#2ecc71', '#f1c40f', '#e74c3c']
-            )),
-            tooltip=['Wilayah', 'Kelas', 'Probabilitas']
-        ).properties(height=300, title="Sebaran Probabilitas Model LDA/QDA per Wilayah")
-        
-        st.altair_chart(chart_prob, use_container_width=True)
-
-        # --- DIAGRAM TAMBAHAN 2: Tren Historis Curah Hujan ---
         st.markdown("---")
-        st.subheader("Tren Historis Curah Hujan (Kota Kendari)")
-        try:
-            df_raw = pd.read_csv('data/iklim_harian.csv')
-            df_raw['tanggal'] = pd.to_datetime(df_raw['tanggal'])
-            df_tren = df_raw[df_raw['wilayah'].str.contains('Kendari', case=False)].copy()
-            df_tren = df_tren.set_index('tanggal').resample('ME')['curah_hujan_mm'].sum().reset_index()
+        
+        # --- DIAGRAM DAMPINGAN (Kiri & Kanan) ---
+        col_chart1, col_chart2 = st.columns(2)
+        
+        with col_chart1:
+            st.subheader("Probabilitas Prediksi ML")
+            df_prob = df_hasil[['Wilayah', 'P(Rendah)', 'P(Sedang)', 'P(Tinggi)']].copy()
+            for col in ['P(Rendah)', 'P(Sedang)', 'P(Tinggi)']:
+                df_prob[col] = df_prob[col].astype(str).str.replace('%', '').astype(float)
+                
+            df_prob_melted = df_prob.melt('Wilayah', var_name='Kelas', value_name='Probabilitas')
             
-            st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db")
-            st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino (kemarau panjang).")
-        except Exception as e:
-            st.error(f"Detail Error: {e}")
+            chart_prob = alt.Chart(df_prob_melted).mark_bar().encode(
+                x=alt.X('Wilayah', sort=None, axis=alt.Axis(labelAngle=-45)),
+                y=alt.Y('Probabilitas', title='Probabilitas (%)'),
+                color=alt.Color('Kelas', scale=alt.Scale(
+                    domain=['P(Rendah)', 'P(Sedang)', 'P(Tinggi)'], 
+                    range=['#2ecc71', '#f1c40f', '#e74c3c']
+                )),
+                tooltip=['Wilayah', 'Kelas', 'Probabilitas']
+            ).properties(height=350)
+            st.altair_chart(chart_prob, use_container_width=True)
+
+        with col_chart2:
+            st.subheader("Tren Historis Curah Hujan (Kendari)")
+            try:
+                df_raw = pd.read_csv('data/iklim_harian.csv')
+                df_raw['tanggal'] = pd.to_datetime(df_raw['tanggal'])
+                df_tren = df_raw[df_raw['wilayah'].str.contains('Kendari', case=False)].copy()
+                df_tren = df_tren.set_index('tanggal').resample('ME')['curah_hujan_mm'].sum().reset_index()
+                
+                st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db", height=350)
+                st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino.")
+            except Exception as e:
+                st.warning("Grafik historis tidak dapat dimuat.")
 
     else:
         st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
@@ -186,11 +189,9 @@ with tab3:
                 df_report = df_report.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
                 st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"), use_container_width=True)
                 
-                # --- DIAGRAM TAMBAHAN 3: Confusion Matrix Heatmap ---
                 st.markdown("**Confusion Matrix Heatmap**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
-                # Memberikan warna gradient (semakin gelap semakin tinggi nilainya)
-                st.dataframe(cm_df, use_container_width=True)
+                st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'), use_container_width=True)
 
         st.markdown("---")
         st.subheader("Analisis Baseline & Uji McNemar")
@@ -198,14 +199,16 @@ with tab3:
         col_b1, col_b2 = st.columns(2)
         with col_b1:
             if 'Baseline' in metrik:
+                st.markdown("**Perbandingan dengan Baseline**")
                 df_base = pd.DataFrame({'Akurasi': {k: f"{v*100:.2f}%" for k, v in metrik['Baseline'].items()}})
                 st.dataframe(df_base, use_container_width=True)
                 
         with col_b2:
             if 'McNemar' in metrik:
+                st.markdown("**Uji Signifikansi (McNemar)**")
                 p = metrik['McNemar']['p_value']
                 status = "Signifikan" if p < 0.05 else "Tidak Signifikan"
-                st.metric("Uji McNemar (p-value)", f"{p:.3f}")
+                st.metric("p-value", f"{p:.3f}")
                 st.caption(f"Status: Perbedaan performa **{status}** (karena p > 0.05).")
                 
     else:
