@@ -1,0 +1,18 @@
+Wilayah,Prediksi Cuaca ML,Kerentanan BPS,Risiko Akhir,CF Akhir,Logika
+Kabupaten Bombana,Sedang,Rendah,Risiko Rendah,18.00%,Hanya R1
+Kabupaten Buton,Tinggi,Sedang,Risiko Tinggi,33.83%,Hanya R1
+Kabupaten Buton Selatan,Tinggi,Tinggi,Risiko Tinggi,86.63%,Gabungan R1 & R2
+Kabupaten Buton Tengah,Tinggi,Rendah,Risiko Sedang,18.00%,Hanya R1
+Kabupaten Buton Utara,Tinggi,Sedang,Risiko Tinggi,36.63%,Hanya R1
+Kabupaten Kolaka,Tinggi,Sedang,Risiko Tinggi,38.76%,Hanya R1
+Kabupaten Kolaka Timur,Sedang,Sedang,Risiko Sedang,30.68%,Hanya R1
+Kabupaten Kolaka Utara,Sedang,Sedang,Risiko Sedang,40.48%,Hanya R1
+Kabupaten Konawe,Sedang,Sedang,Risiko Sedang,33.23%,Hanya R1
+Kabupaten Konawe Kepulauan,Tinggi,Rendah,Risiko Sedang,18.00%,Hanya R1
+Kabupaten Konawe Selatan,Tinggi,Tinggi,Risiko Tinggi,41.36%,Hanya R1
+Kabupaten Konawe Utara,Tinggi,Tinggi,Risiko Tinggi,42.99%,Hanya R1
+Kabupaten Muna,Tinggi,Tinggi,Risiko Tinggi,42.12%,Hanya R1
+Kabupaten Muna Barat,Sedang,Sedang,Risiko Sedang,33.93%,Hanya R1
+Kabupaten Wakatobi,Tinggi,Tinggi,Risiko Tinggi,91.76%,Gabungan R1 & R2
+Kota Baubau,Tinggi,Rendah,Risiko Sedang,18.00%,Hanya R1
+Kota Kendari,Tinggi,Rendah,Risiko Sedang,18.00%,Hanya R1

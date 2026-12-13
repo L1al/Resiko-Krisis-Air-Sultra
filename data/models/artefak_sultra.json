@@ -1,0 +1,40 @@
+{
+    "aturan_cf": {
+        "Rendah|Rendah": [
+            "Risiko Rendah",
+            0.9
+        ],
+        "Rendah|Sedang": [
+            "Risiko Rendah",
+            0.7
+        ],
+        "Rendah|Tinggi": [
+            "Risiko Sedang",
+            0.7
+        ],
+        "Sedang|Rendah": [
+            "Risiko Rendah",
+            0.6
+        ],
+        "Sedang|Sedang": [
+            "Risiko Sedang",
+            0.7
+        ],
+        "Sedang|Tinggi": [
+            "Risiko Tinggi",
+            0.8
+        ],
+        "Tinggi|Rendah": [
+            "Risiko Sedang",
+            0.6
+        ],
+        "Tinggi|Sedang": [
+            "Risiko Tinggi",
+            0.8
+        ],
+        "Tinggi|Tinggi": [
+            "Risiko Tinggi",
+            0.9
+        ]
+    }
+}
