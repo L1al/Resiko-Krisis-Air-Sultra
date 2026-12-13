@@ -8,15 +8,23 @@ import altair as alt
 
 from train_model import hitung_risiko
 
-# 1. Konfigurasi Halaman (Menggunakan layout WIDE agar penuh)
+# 1. Konfigurasi Halaman (Tetap wide, namun sidebar akan membuat area utama lebih fokus)
 st.set_page_config(
     page_title="Sistem Peringatan Dini Krisis Air Sultra", 
     layout="wide", 
     page_icon="💧"
 )
 
-st.title("💧 Sistem Peringatan Dini Krisis Air Bersih Sultra")
-st.markdown("Aplikasi ini menggunakan **Machine Learning (LDA/QDA)** dan **Sistem Pakar (Forward Chaining & Certainty Factor)** untuk memprediksi risiko krisis air di 17 Kabupaten/Kota Sulawesi Tenggara.")
+# --- SIDEBAR NAVIGASI ---
+with st.sidebar:
+    st.image("https://cdn-icons-png.flaticon.com/512/3126/3126647.png", width=80) # Ikon opsional
+    st.title("Menu Navigasi")
+    menu = st.radio(
+        "Pilih Halaman:",
+        ["📊 Hasil Prediksi", "🔍 Simulasi Prediksi", "📈 Evaluasi Model"]
+    )
+    st.markdown("---")
+    st.caption("Proyek Final (UAS) Kecerdasan Buatan - Universitas Halu Oleo")
 
 # Load Model
 @st.cache_resource
@@ -35,20 +43,22 @@ fitur_cols = model_data['features']
 klim_tabel = model_data['klim_tabel']
 kerentanan_map = model_data['kerentanan']
 
-# Membuat 3 Tab
-tab1, tab2, tab3 = st.tabs(["📊 Hasil Prediksi", "🔍 Simulasi Prediksi", "📈 Evaluasi Model"])
+# Judul Utama
+st.title("💧 Sistem Peringatan Dini Krisis Air Bersih Sultra")
+st.markdown("Aplikasi ini menggunakan **Machine Learning (LDA/QDA)** dan **Sistem Pakar (Forward Chaining & Certainty Factor)** untuk memprediksi risiko krisis air di 17 Kabupaten/Kota Sulawesi Tenggara.")
+st.markdown("---")
 
 # ==========================================
-# TAB 1: HASIL PREDIKSI
+# HALAMAN 1: HASIL PREDIKSI
 # ==========================================
-with tab1:
+if menu == "📊 Hasil Prediksi":
     st.header("Hasil Prediksi Risiko Bulan Depan")
     
     csv_path = os.path.join('models', 'Laporan_Risiko_Sultra.csv')
     if os.path.exists(csv_path):
         df_hasil = pd.read_csv(csv_path)
 
-        # Metrik Utama (4 Kolom)
+        # Metrik Utama
         col1, col2, col3, col4 = st.columns(4)
         col1.metric("Total Wilayah", len(df_hasil))
         col2.metric("Risiko Tinggi", len(df_hasil[df_hasil['Risiko Akhir'] == 'Risiko Tinggi']), delta_color="inverse")
@@ -57,13 +67,13 @@ with tab1:
 
         st.markdown("---")
         
-        # Tabel Data (Full width)
+        # Tabel
         st.subheader("Tabel Prediksi 17 Kabupaten/Kota")
-        st.dataframe(df_hasil, use_container_width=True, hide_index=True)
+        st.dataframe(df_hasil, hide_index=True)
         
         st.markdown("---")
         
-        # --- DIAGRAM DAMPINGAN (Kiri & Kanan) ---
+        # Diagram Dampingan
         col_chart1, col_chart2 = st.columns(2)
         
         with col_chart1:
@@ -96,15 +106,15 @@ with tab1:
                 st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db", height=350)
                 st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino.")
             except Exception as e:
-                st.warning("Grafik historis tidak dapat dimuat.")
+                st.warning(f"Grafik historis tidak dapat dimuat: {e}")
 
     else:
         st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
 
 # ==========================================
-# TAB 2: SIMULASI PREDIKSI
+# HALAMAN 2: SIMULASI PREDIKSI
 # ==========================================
-with tab2:
+elif menu == "🔍 Simulasi Prediksi":
     st.header("Simulasi Prediksi (Data Baru)")
     st.write("Masukkan kondisi cuaca bulan ini untuk melihat hasil inferensi AI & Sistem Pakar secara *real-time*.")
 
@@ -163,9 +173,9 @@ with tab2:
                 f"* Forward Chaining memproses dengan **{log_rule}** berdasarkan kerentanan **{kerentanan}**.")
 
 # ==========================================
-# TAB 3: EVALUASI MODEL
+# HALAMAN 3: EVALUASI MODEL
 # ==========================================
-with tab3:
+elif menu == "📈 Evaluasi Model":
     st.header("Perbandingan Performa Machine Learning")
     
     json_metrik_path = os.path.join('models', 'metrik_evaluasi.json')
@@ -187,11 +197,13 @@ with tab3:
                 st.markdown("**Classification Report**")
                 df_report = pd.DataFrame(metrik[nama]['Report']).transpose()
                 df_report = df_report.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
-                st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"), use_container_width=True)
+                # Menghapus use_container_width agar tabel lebih compact
+                st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"))
                 
                 st.markdown("**Confusion Matrix Heatmap**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
-                st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'), use_container_width=True)
+                # Menghapus use_container_width agar heatmap lebih compact
+                st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'))
 
         st.markdown("---")
         st.subheader("Analisis Baseline & Uji McNemar")
@@ -201,7 +213,7 @@ with tab3:
             if 'Baseline' in metrik:
                 st.markdown("**Perbandingan dengan Baseline**")
                 df_base = pd.DataFrame({'Akurasi': {k: f"{v*100:.2f}%" for k, v in metrik['Baseline'].items()}})
-                st.dataframe(df_base, use_container_width=True)
+                st.dataframe(df_base)
                 
         with col_b2:
             if 'McNemar' in metrik:
