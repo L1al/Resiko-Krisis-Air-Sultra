@@ -8,23 +8,24 @@ import altair as alt
 
 from train_model import hitung_risiko
 
-# 1. Konfigurasi Halaman
+# 1. Konfigurasi Halaman (Menggunakan Centered agar tidak melar)
 st.set_page_config(
     page_title="Sistem Peringatan Dini Krisis Air Sultra", 
-    layout="wide", 
+    layout="centered", 
     page_icon="💧"
 )
 
 # --- SIDEBAR NAVIGASI ---
 with st.sidebar:
-    st.image("https://cdn-icons-png.flaticon.com/512/3126/3126647.png", width=80)
-    st.title("Menu Navigasi")
+    st.title("💧 Menu Navigasi")
     menu = st.radio(
         "Pilih Halaman:",
         ["📊 Hasil Prediksi", "🔍 Simulasi Prediksi", "📈 Evaluasi Model"]
     )
     st.markdown("---")
-    st.caption("Proyek Final (UAS) Kecerdasan Buatan - Teknik Informatika UHO")
+    st.caption("Proyek Final (UAS) Kecerdasan Buatan")
+    st.caption("Muhammad Hilal Andrian (E1E125059)")
+    st.caption("Teknik Informatika UHO")
 
 # Load Model
 @st.cache_resource
@@ -46,14 +47,14 @@ kerentanan_map = model_data['kerentanan']
 # Judul Utama
 st.title("💧 Sistem Peringatan Dini Krisis Air Bersih Sultra")
 st.markdown("Aplikasi ini menggunakan **Machine Learning (LDA/QDA)** dan **Sistem Pakar (Forward Chaining & Certainty Factor)** untuk memprediksi risiko krisis air di 17 Kabupaten/Kota Sulawesi Tenggara.")
-st.markdown("---")
 
 # ==========================================
 # HALAMAN 1: HASIL PREDIKSI
 # ==========================================
 if menu == "📊 Hasil Prediksi":
-    st.header("Hasil Prediksi Risiko Bulan Depan")
-    
+    st.header("Hasil Prediksi Risiko")
+    st.write("Tabel di bawah menunjukkan prediksi risiko krisis air untuk bulan depan berdasarkan data historis.")
+
     csv_path = os.path.join('models', 'Laporan_Risiko_Sultra.csv')
     if os.path.exists(csv_path):
         df_hasil = pd.read_csv(csv_path)
@@ -70,54 +71,17 @@ if menu == "📊 Hasil Prediksi":
         # Tabel
         st.subheader("Tabel Prediksi 17 Kabupaten/Kota")
         st.dataframe(df_hasil, hide_index=True)
-        
-        st.markdown("---")
-        
-        # Diagram Dampingan
-        col_chart1, col_chart2 = st.columns(2)
-        
-        with col_chart1:
-            st.subheader("Probabilitas Prediksi ML")
-            df_prob = df_hasil[['Wilayah', 'P(Rendah)', 'P(Sedang)', 'P(Tinggi)']].copy()
-            for col in ['P(Rendah)', 'P(Sedang)', 'P(Tinggi)']:
-                df_prob[col] = df_prob[col].astype(str).str.replace('%', '').astype(float)
-                
-            df_prob_melted = df_prob.melt('Wilayah', var_name='Kelas', value_name='Probabilitas')
-            
-            chart_prob = alt.Chart(df_prob_melted).mark_bar().encode(
-                x=alt.X('Wilayah', sort=None, axis=alt.Axis(labelAngle=-45)),
-                y=alt.Y('Probabilitas', title='Probabilitas (%)'),
-                color=alt.Color('Kelas', scale=alt.Scale(
-                    domain=['P(Rendah)', 'P(Sedang)', 'P(Tinggi)'], 
-                    range=['#2ecc71', '#f1c40f', '#e74c3c']
-                )),
-                tooltip=['Wilayah', 'Kelas', 'Probabilitas']
-            ).properties(height=350)
-            st.altair_chart(chart_prob, use_container_width=True)
-
-        with col_chart2:
-            st.subheader("Tren Historis Curah Hujan (Kendari)")
-            try:
-                df_raw = pd.read_csv('data/iklim_harian.csv')
-                df_raw['tanggal'] = pd.to_datetime(df_raw['tanggal'])
-                df_tren = df_raw[df_raw['wilayah'].str.contains('Kendari', case=False)].copy()
-                df_tren = df_tren.set_index('tanggal').resample('ME')['curah_hujan_mm'].sum().reset_index()
-                
-                st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db", height=350)
-                st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino.")
-            except Exception as e:
-                st.warning(f"Grafik historis tidak dapat dimuat: {e}")
-
     else:
-        st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
+        st.warning("File Laporan_Risiko_Sultra.csv belum dibuat.")
 
 # ==========================================
 # HALAMAN 2: SIMULASI PREDIKSI
 # ==========================================
 elif menu == "🔍 Simulasi Prediksi":
     st.header("Simulasi Prediksi (Data Baru)")
+    st.write("Uji coba sistem dengan memasukkan parameter cuaca secara *real-time*.")
     
-    mode = st.radio("Pilih Mode Simulasi:", ["Mode Mudah", "Mode Manual"], horizontal=True)
+    mode = st.radio("Pilih Mode Simulasi:", ["Mode Mudah (Awam)", "Mode Manual (Analis)"], horizontal=True)
     st.markdown("---")
 
     daftar_wilayah = sorted(klim_tabel.keys())
@@ -132,11 +96,9 @@ elif menu == "🔍 Simulasi Prediksi":
             bulan_pilihan = st.selectbox("Pilih Bulan:", daftar_bulan, index=10)
             bulan = daftar_bulan.index(bulan_pilihan) + 1
 
-        if mode == "Mode Mudah":
-            st.subheader("Pilih Kondisi Cuaca Bulan Ini")
-            st.caption("Sistem akan otomatis menyesuaikan parameter teknis di balik layar.")
-            
-            kondisi = st.selectbox("Bagaimana kondisi cuaca di wilayah Anda bulan ini?", 
+        if mode == "Mode Mudah (Awam)":
+            st.subheader("Kondisi Cuaca Bulan Ini")
+            kondisi = st.selectbox("Bagaimana kondisi cuaca di wilayah Anda?", 
                                    ["Normal (Biasa Saja)", "Sangat Panas & Kering (Kemarau)", "Sering Hujan Lebat"])
             
             if "Sangat Panas" in kondisi:
@@ -210,50 +172,64 @@ elif menu == "📈 Evaluasi Model":
             metrik = json.load(f)
 
         labels = ["Rendah", "Sedang", "Tinggi"]
+        
+        # --- GRAFIK BATANG PERBANDINGAN (Altair) ---
+        chart_data = pd.DataFrame({
+            'Metrik': ['Akurasi', 'F1 Macro', 'CV F1 Macro'] * 2,
+            'Model': ['LDA']*3 + ['QDA']*3,
+            'Skor (%)': [
+                metrik['LDA']['Accuracy'] * 100,
+                metrik['LDA']['Macro_F1'] * 100,
+                metrik['CrossValidation']['LDA']['Mean_F1'] * 100 if 'CrossValidation' in metrik else 0,
+                metrik['QDA']['Accuracy'] * 100,
+                metrik['QDA']['Macro_F1'] * 100,
+                metrik['CrossValidation']['QDA']['Mean_F1'] * 100 if 'CrossValidation' in metrik else 0,
+            ]
+        })
+
+        chart = alt.Chart(chart_data).mark_bar().encode(
+            x=alt.X('Metrik', sort=['Akurasi', 'F1 Macro', 'CV F1 Macro'], axis=alt.Axis(labelAngle=0)),
+            y=alt.Y('Skor (%)', title='Persentase (%)'),
+            color=alt.Color('Model', scale=alt.Scale(domain=['LDA', 'QDA'], range=['#1f77b4', '#ff7f0e'])),
+            xOffset='Model',
+            tooltip=['Model', 'Metrik', alt.Tooltip('Skor (%)', format='.2f')]
+        ).properties(height=350, title="Grafik Perbandingan Kinerja LDA vs QDA")
+
+        st.altair_chart(chart, use_container_width=True)
+        st.markdown("---")
+
+        # --- TABEL METRIK & CONFUSION MATRIX ---
         col1, col2 = st.columns(2)
         
         for col, nama, judul in [(col1, 'LDA', 'Linear Discriminant Analysis (LDA)'),
                                  (col2, 'QDA', 'Quadratic Discriminant Analysis (QDA)')]:
             with col:
                 st.subheader(judul)
-                
-                # Metrik Utama
                 m1, m2 = st.columns(2)
                 m1.metric("Akurasi", f"{metrik[nama]['Accuracy']*100:.2f}%")
                 m2.metric("Macro F1", f"{metrik[nama]['Macro_F1']:.4f}")
                 
-                # Tampilkan Cross-Validation
-                if 'CrossValidation' in metrik:
-                    cv_data = metrik['CrossValidation'][nama]
-                    st.info(f"**Uji Stabilitas (5-Fold TimeSeries CV):**\n"
-                            f"F1-Score: {cv_data['Mean_F1']:.4f} ± {cv_data['Std_F1']:.4f}")
-                
-                st.markdown("**Classification Report**")
-                df_report = pd.DataFrame(metrik[nama]['Report']).transpose()
-                df_report = df_report.drop(['accuracy', 'macro avg', 'weighted avg'], errors='ignore')
-                st.dataframe(df_report[['precision', 'recall', 'f1-score', 'support']].style.format("{:.3f}"))
-                
-                st.markdown("**Confusion Matrix Heatmap**")
+                st.markdown("**Confusion Matrix**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
                 st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'))
 
         st.markdown("---")
-        st.subheader("Analisis Baseline & Uji McNemar")
         
+        # --- RINGKASAN BASELINE & MCNEMAR ---
+        st.subheader("Ringkasan Uji Statistik")
         col_b1, col_b2 = st.columns(2)
         with col_b1:
             if 'Baseline' in metrik:
-                st.markdown("**Perbandingan dengan Baseline**")
-                df_base = pd.DataFrame({'Akurasi': {k: f"{v*100:.2f}%" for k, v in metrik['Baseline'].items()}})
-                st.dataframe(df_base)
-                
+                st.write(f"**Baseline Persistensi:** {metrik['Baseline']['Persistensi']*100:.2f}%")
+                st.write(f"**Baseline Mayoritas:** {metrik['Baseline']['Mayoritas']*100:.2f}%")
         with col_b2:
             if 'McNemar' in metrik:
-                st.markdown("**Uji Signifikansi (McNemar)**")
                 p = metrik['McNemar']['p_value']
-                status = "Signifikan" if p < 0.05 else "Tidak Signifikan"
-                st.metric("p-value", f"{p:.3f}")
-                st.caption(f"Status: Perbedaan performa **{status}** (karena p > 0.05).")
+                st.write(f"**Uji McNemar (p-value):** {p:.3f}")
+                if p > 0.05:
+                    st.caption("Kesimpulan: Perbedaan LDA dan QDA **tidak signifikan** (p > 0.05).")
+                else:
+                    st.caption("Kesimpulan: Perbedaan LDA dan QDA **signifikan** (p < 0.05).")
                 
     else:
         st.warning("File metrik evaluasi belum dibuat. Jalankan train_model.py terlebih dahulu.")
