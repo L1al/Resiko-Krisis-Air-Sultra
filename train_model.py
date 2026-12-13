@@ -156,6 +156,15 @@ def main():
     print("Distribusi latih:\n", y_train.value_counts())
     print("Distribusi uji:\n", y_test.value_counts())
 
+    from sklearn.model_selection import TimeSeriesSplit
+    tr_df = data_ml[tr].sort_values(['periode', 'wilayah']).reset_index(drop=True)
+    for nama, clf in [("LDA", LinearDiscriminantAnalysis()), ("QDA", QuadraticDiscriminantAnalysis(reg_param=0.1))]:
+        skor = []
+    for i, v in TimeSeriesSplit(n_splits=5).split(tr_df):
+        m = Pipeline([('sc', StandardScaler()), ('clf', clf)]).fit(tr_df.loc[i, fitur_ml], tr_df.loc[i, 'target_t1'])
+        skor.append(f1_score(tr_df.loc[v, 'target_t1'], m.predict(tr_df.loc[v, fitur_ml]), average='macro'))
+    print(nama, "CV Macro F1:", round(np.mean(skor), 4), "±", round(np.std(skor), 4))
+
     lda = Pipeline([('sc', StandardScaler()), ('clf', LinearDiscriminantAnalysis())]).fit(X_train, y_train)
     qda = Pipeline([('sc', StandardScaler()), ('clf', QuadraticDiscriminantAnalysis(reg_param=0.1))]).fit(X_train, y_train)
     pred_lda, pred_qda = lda.predict(X_test), qda.predict(X_test)
