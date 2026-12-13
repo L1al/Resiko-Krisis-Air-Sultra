@@ -173,58 +173,73 @@ elif menu == "📈 Evaluasi Model":
 
         labels = ["Rendah", "Sedang", "Tinggi"]
         
-        # --- GRAFIK BATANG PERBANDINGAN (Altair) ---
+        # --- GRAFIK 1: Perbandingan Akurasi & F1 Macro ---
+        st.subheader("1. Perbandingan Metrik Uji Akhir")
         chart_data = pd.DataFrame({
-            'Metrik': ['Akurasi', 'F1 Macro', 'CV F1 Macro'] * 2,
-            'Model': ['LDA']*3 + ['QDA']*3,
+            'Metrik': ['Akurasi', 'F1 Macro'] * 2,
+            'Model': ['LDA']*2 + ['QDA']*2,
             'Skor (%)': [
                 metrik['LDA']['Accuracy'] * 100,
                 metrik['LDA']['Macro_F1'] * 100,
-                metrik['CrossValidation']['LDA']['Mean_F1'] * 100 if 'CrossValidation' in metrik else 0,
                 metrik['QDA']['Accuracy'] * 100,
                 metrik['QDA']['Macro_F1'] * 100,
-                metrik['CrossValidation']['QDA']['Mean_F1'] * 100 if 'CrossValidation' in metrik else 0,
             ]
         })
 
-        chart = alt.Chart(chart_data).mark_bar().encode(
-            x=alt.X('Metrik', sort=['Akurasi', 'F1 Macro', 'CV F1 Macro'], axis=alt.Axis(labelAngle=0)),
-            y=alt.Y('Skor (%)', title='Persentase (%)'),
+        chart_uji = alt.Chart(chart_data).mark_bar().encode(
+            x=alt.X('Metrik', sort=['Akurasi', 'F1 Macro'], axis=alt.Axis(labelAngle=0)),
+            y=alt.Y('Skor (%)', title='Persentase (%)', scale=alt.Scale(domain=[0, 100])),
             color=alt.Color('Model', scale=alt.Scale(domain=['LDA', 'QDA'], range=['#1f77b4', '#ff7f0e'])),
             xOffset='Model',
             tooltip=['Model', 'Metrik', alt.Tooltip('Skor (%)', format='.2f')]
-        ).properties(height=350, title="Grafik Perbandingan Kinerja LDA vs QDA")
+        ).properties(height=300, title="Akurasi dan F1-Score pada Data Uji")
 
-        st.altair_chart(chart, use_container_width=True)
+        st.altair_chart(chart_uji, use_container_width=True)
+        
         st.markdown("---")
 
-        # --- TABEL METRIK, CV, & CONFUSION MATRIX ---
+        # --- GRAFIK 2: Validasi Silang (Mean ± Std Error Bar) ---
+        st.subheader("2. Uji Stabilitas Model (5-Fold TimeSeries CV)")
+        st.write("Grafik ini menunjukkan rata-rata F1-Score beserta standar deviasinya. Semakin pendek garis error, semakin stabil model tersebut.")
+        
+        cv_data = pd.DataFrame({
+            'Model': ['LDA', 'QDA'],
+            'Mean_F1': [metrik['CrossValidation']['LDA']['Mean_F1'], metrik['CrossValidation']['QDA']['Mean_F1']],
+            'Std_F1': [metrik['CrossValidation']['LDA']['Std_F1'], metrik['CrossValidation']['QDA']['Std_F1']]
+        })
+
+        # Grafik Batang Rata-rata
+        base = alt.Chart(cv_data).encode(x=alt.X('Model', axis=alt.Axis(labelAngle=0)))
+        bars = base.mark_bar(size=80).encode(
+            y=alt.Y('Mean_F1', title='Macro F1-Score', scale=alt.Scale(domain=[0, 1])),
+            color=alt.Color('Model', scale=alt.Scale(domain=['LDA', 'QDA'], range=['#1f77b4', '#ff7f0e']))
+        )
+        
+        # Garis Error (Standar Deviasi)
+        error_bars = base.mark_errorbar(extent='stdev', size=10, thickness=2).encode(
+            y='Mean_F1',
+            yError='Std_F1'
+        )
+
+        st.altair_chart((bars + error_bars).properties(height=350, title="Rata-rata F1-Score ± Standar Deviasi (Validasi Silang)"), use_container_width=True)
+        
+        st.markdown("---")
+
+        # --- TABEL CONFUSION MATRIX ---
+        st.subheader("3. Confusion Matrix")
         col1, col2 = st.columns(2)
         
         for col, nama, judul in [(col1, 'LDA', 'Linear Discriminant Analysis (LDA)'),
                                  (col2, 'QDA', 'Quadratic Discriminant Analysis (QDA)')]:
             with col:
-                st.subheader(judul)
-                
-                # Metrik Utama
-                m1, m2 = st.columns(2)
-                m1.metric("Akurasi", f"{metrik[nama]['Accuracy']*100:.2f}%")
-                m2.metric("Macro F1", f"{metrik[nama]['Macro_F1']:.4f}")
-                
-                # TAMBAHAN: Kotak Teks Validasi Silang
-                if 'CrossValidation' in metrik:
-                    cv_data = metrik['CrossValidation'][nama]
-                    st.info(f"**Uji Stabilitas (5-Fold TimeSeries CV):**\n"
-                            f"F1-Score: {cv_data['Mean_F1']:.4f} ± {cv_data['Std_F1']:.4f}")
-                
-                st.markdown("**Confusion Matrix**")
+                st.write(f"**{judul}**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
                 st.dataframe(cm_df.style.background_gradient(cmap='Blues' if nama=='LDA' else 'Oranges'))
 
         st.markdown("---")
         
         # --- RINGKASAN BASELINE & MCNEMAR ---
-        st.subheader("Ringkasan Uji Statistik")
+        st.subheader("4. Ringkasan Uji Statistik")
         col_b1, col_b2 = st.columns(2)
         with col_b1:
             if 'Baseline' in metrik:
