@@ -198,16 +198,24 @@ elif menu == "📈 Evaluasi Model":
         st.altair_chart(chart, use_container_width=True)
         st.markdown("---")
 
-        # --- TABEL METRIK & CONFUSION MATRIX ---
+        # --- TABEL METRIK, CV, & CONFUSION MATRIX ---
         col1, col2 = st.columns(2)
         
         for col, nama, judul in [(col1, 'LDA', 'Linear Discriminant Analysis (LDA)'),
                                  (col2, 'QDA', 'Quadratic Discriminant Analysis (QDA)')]:
             with col:
                 st.subheader(judul)
+                
+                # Metrik Utama
                 m1, m2 = st.columns(2)
                 m1.metric("Akurasi", f"{metrik[nama]['Accuracy']*100:.2f}%")
                 m2.metric("Macro F1", f"{metrik[nama]['Macro_F1']:.4f}")
+                
+                # TAMBAHAN: Kotak Teks Validasi Silang
+                if 'CrossValidation' in metrik:
+                    cv_data = metrik['CrossValidation'][nama]
+                    st.info(f"**Uji Stabilitas (5-Fold TimeSeries CV):**\n"
+                            f"F1-Score: {cv_data['Mean_F1']:.4f} ± {cv_data['Std_F1']:.4f}")
                 
                 st.markdown("**Confusion Matrix**")
                 cm_df = pd.DataFrame(metrik[nama]['Confusion'], index=labels, columns=labels)
