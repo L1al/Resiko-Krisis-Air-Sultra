@@ -93,7 +93,7 @@ with tab1:
             st.line_chart(df_tren.set_index('tanggal')['curah_hujan_mm'], color="#3498db")
             st.caption("Terlihat tren penurunan curah hujan yang drastis pada periode El Nino (kemarau panjang).")
         except Exception as e:
-            st.warning("Grafik historis tidak dapat dimuat.")
+            st.error(f"Detail Error: {e}")
 
     else:
         st.warning("File Laporan_Risiko_Sultra.csv belum dibuat. Jalankan train_model.py terlebih dahulu.")
