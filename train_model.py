@@ -8,6 +8,7 @@ from sklearn.discriminant_analysis import LinearDiscriminantAnalysis, QuadraticD
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
 from sklearn.metrics import accuracy_score, f1_score, classification_report, confusion_matrix
+from sklearn.model_selection import TimeSeriesSplit
 
 BATAS_LATIH = '2025-01'
 MODEL_PAKAR = 'LDA'
@@ -27,7 +28,6 @@ ATURAN_CF = {
 R10_AMBANG_HUJAN = 100
 R10_CF = 0.85 * 0.9
 
-
 def hitung_risiko(cuaca, prob_ml, kerentanan, hujan_3bln):
     kes1, cf_pakar = ATURAN_CF[(cuaca, kerentanan)]
     cf1 = cf_pakar * prob_ml
@@ -42,14 +42,11 @@ def hitung_risiko(cuaca, prob_ml, kerentanan, hujan_3bln):
         return kes2, cf2, "Hanya R10 (CF lebih besar)"
     return kes1, cf1, "Hanya R1-R9"
 
-
 def norm_wil(x):
     return str(x).strip().title()
 
-
 def map_cf(status):
     return 0.9 if status == 'Tinggi' else (0.6 if status == 'Sedang' else 0.3)
-
 
 def tambah_fitur_klimatologi(df, S, N):
     df = df.copy()
@@ -68,7 +65,6 @@ def tambah_fitur_klimatologi(df, S, N):
     df['anomali_hujan'] = df['curah_hujan_mm'] - s_now / n_now
     df['klim_hujan_bulan_depan'] = s_nxt / n_nxt
     return df
-
 
 def main():
     os.makedirs("models", exist_ok=True)
@@ -156,15 +152,24 @@ def main():
     print("Distribusi latih:\n", y_train.value_counts())
     print("Distribusi uji:\n", y_test.value_counts())
 
-    from sklearn.model_selection import TimeSeriesSplit
+    # --- VALIDASI SILANG (CROSS-VALIDATION) ---
     tr_df = data_ml[tr].sort_values(['periode', 'wilayah']).reset_index(drop=True)
+    cv_results = {}
+    print("\n--- Hasil Validasi Silang (TimeSeriesSplit 5-Fold) ---")
+    
     for nama, clf in [("LDA", LinearDiscriminantAnalysis()), ("QDA", QuadraticDiscriminantAnalysis(reg_param=0.1))]:
         skor = []
-    for i, v in TimeSeriesSplit(n_splits=5).split(tr_df):
-        m = Pipeline([('sc', StandardScaler()), ('clf', clf)]).fit(tr_df.loc[i, fitur_ml], tr_df.loc[i, 'target_t1'])
-        skor.append(f1_score(tr_df.loc[v, 'target_t1'], m.predict(tr_df.loc[v, fitur_ml]), average='macro'))
-    print(nama, "CV Macro F1:", round(np.mean(skor), 4), "±", round(np.std(skor), 4))
+        for i, v in TimeSeriesSplit(n_splits=5).split(tr_df):
+            m = Pipeline([('sc', StandardScaler()), ('clf', clf)]).fit(tr_df.loc[i, fitur_ml], tr_df.loc[i, 'target_t1'])
+            skor.append(f1_score(tr_df.loc[v, 'target_t1'], m.predict(tr_df.loc[v, fitur_ml]), average='macro'))
+        
+        mean_f1 = float(np.mean(skor))
+        std_f1 = float(np.std(skor))
+        cv_results[nama] = {"Mean_F1": mean_f1, "Std_F1": std_f1}
+        print(f"{nama} CV Macro F1: {mean_f1:.4f} ± {std_f1:.4f}")
+    # ------------------------------------------
 
+    # Melatih model final menggunakan seluruh data latih
     lda = Pipeline([('sc', StandardScaler()), ('clf', LinearDiscriminantAnalysis())]).fit(X_train, y_train)
     qda = Pipeline([('sc', StandardScaler()), ('clf', QuadraticDiscriminantAnalysis(reg_param=0.1))]).fit(X_train, y_train)
     pred_lda, pred_qda = lda.predict(X_test), qda.predict(X_test)
@@ -200,6 +205,8 @@ def main():
     }
     metrik["Baseline"] = baseline
     metrik["McNemar"] = {"lda_benar_qda_salah": b, "qda_benar_lda_salah": c, "p_value": p_mc}
+    metrik["CrossValidation"] = cv_results # Simpan hasil CV ke JSON
+    
     with open("models/metrik_evaluasi.json", "w") as f:
         json.dump(metrik, f, indent=4)
 
@@ -232,11 +239,6 @@ def main():
     df_hasil = pd.DataFrame(hasil)
     df_hasil.to_csv("models/Laporan_Risiko_Sultra.csv", index=False)
     print(df_hasil.to_string(index=False))
-
-    if 'Kota Kendari' in klim_tabel:
-        print("\nKlimatologi hujan Kota Kendari per bulan (mm, data latih):",
-              {m: round(v) for m, v in klim_tabel['Kota Kendari'].items()})
-
 
 if __name__ == "__main__":
     main()
