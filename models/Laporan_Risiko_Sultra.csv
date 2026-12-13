@@ -1,0 +1,18 @@
+Wilayah,Periode Data,Bahaya Kekeringan ML (bulan depan),P(Rendah),P(Sedang),P(Tinggi),Kerentanan BPS,Risiko Akhir,CF Akhir,Logika
+Kabupaten Bombana,2026-11,Sedang,38.6%,43.4%,18.0%,Rendah,Risiko Rendah,26.02%,Hanya R1-R9
+Kabupaten Buton,2026-11,Sedang,19.6%,44.5%,35.9%,Sedang,Risiko Sedang,31.15%,Hanya R1-R9
+Kabupaten Buton Selatan,2026-11,Tinggi,9.4%,35.8%,54.8%,Tinggi,Risiko Tinggi,88.09%,Gabungan R1-R9 & R10
+Kabupaten Buton Tengah,2026-11,Sedang,25.1%,48.0%,26.8%,Rendah,Risiko Rendah,28.81%,Hanya R1-R9
+Kabupaten Buton Utara,2026-11,Tinggi,11.8%,37.8%,50.4%,Sedang,Risiko Tinggi,40.30%,Hanya R1-R9
+Kabupaten Kolaka,2026-11,Tinggi,4.1%,33.7%,62.2%,Sedang,Risiko Tinggi,49.77%,Hanya R1-R9
+Kabupaten Kolaka Timur,2026-11,Sedang,27.0%,38.6%,34.5%,Sedang,Risiko Sedang,26.99%,Hanya R1-R9
+Kabupaten Kolaka Utara,2026-11,Tinggi,4.8%,40.2%,55.0%,Sedang,Risiko Tinggi,44.01%,Hanya R1-R9
+Kabupaten Konawe,2026-11,Rendah,53.7%,36.6%,9.7%,Sedang,Risiko Rendah,37.61%,Hanya R1-R9
+Kabupaten Konawe Kepulauan,2026-11,Sedang,24.4%,44.9%,30.7%,Rendah,Risiko Rendah,26.93%,Hanya R1-R9
+Kabupaten Konawe Selatan,2026-11,Sedang,17.1%,45.0%,38.0%,Tinggi,Risiko Tinggi,35.96%,Hanya R1-R9
+Kabupaten Konawe Utara,2026-11,Sedang,39.1%,46.5%,14.4%,Tinggi,Risiko Tinggi,37.22%,Hanya R1-R9
+Kabupaten Muna,2026-11,Sedang,27.3%,44.3%,28.3%,Tinggi,Risiko Tinggi,35.47%,Hanya R1-R9
+Kabupaten Muna Barat,2026-11,Sedang,34.9%,45.4%,19.8%,Sedang,Risiko Sedang,31.75%,Hanya R1-R9
+Kabupaten Wakatobi,2026-11,Tinggi,3.2%,29.8%,66.9%,Tinggi,Risiko Tinggi,90.66%,Gabungan R1-R9 & R10
+Kota Baubau,2026-11,Sedang,25.6%,45.4%,28.9%,Rendah,Risiko Rendah,27.25%,Hanya R1-R9
+Kota Kendari,2026-11,Sedang,15.6%,50.4%,34.0%,Rendah,Risiko Rendah,30.25%,Hanya R1-R9
