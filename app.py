@@ -177,7 +177,7 @@ elif menu == "🔍 Simulasi Prediksi":
         klim_w = klim_tabel[wilayah]
         bulan_next = bulan % 12 + 1
         # Karena bulan dari index 0-11, kita kurangi 1 untuk akses list klim_w
-        klim_now, klim_next = klim_w[bulan-1], klim_w[bulan_next-1]
+        klim_now, klim_next = klim_w[bulan], klim_w[bulan_next]
 
         input_df = pd.DataFrame([{
             'curah_hujan_mm': hujan, 'suhu_rata_c': suhu, 'suhu_maks_c': suhu + 2,
