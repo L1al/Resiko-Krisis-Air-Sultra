@@ -6,7 +6,7 @@ import os
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis, QuadraticDiscriminantAnalysis
 from sklearn.preprocessing import StandardScaler
 from sklearn.pipeline import Pipeline
-from sklearn.metrics import accuracy_score, classification_report
+from sklearn.metrics import accuracy_score, f1_score, classification_report
 
 def main():
     print("=== 1. MEMUAT DATA ===")
@@ -108,6 +108,27 @@ def main():
     print(classification_report(y_test, lda.predict(X_test)))
     print("--- QDA Report ---")
     print(classification_report(y_test, qda.predict(X_test)))
+
+        # --- TAMBAHAN UNTUK MENYIMPAN METRIK KE JSON ---
+    pred_lda = lda.predict(X_test)
+    pred_qda = qda.predict(X_test)
+    
+    metrik_evaluasi = {
+        "LDA": {
+            "Accuracy": float(accuracy_score(y_test, pred_lda)),
+            "Macro_F1": float(f1_score(y_test, pred_lda, average='macro')),
+            "Report": classification_report(y_test, pred_lda, output_dict=True)
+        },
+        "QDA": {
+            "Accuracy": float(accuracy_score(y_test, pred_qda)),
+            "Macro_F1": float(f1_score(y_test, pred_qda, average='macro')),
+            "Report": classification_report(y_test, pred_qda, output_dict=True)
+        }
+    }
+    
+    with open("models/metrik_evaluasi.json", "w") as f:
+        json.dump(metrik_evaluasi, f, indent=4)
+    # ------------------------------------------------
 
     # Simpan Model dan Artefak (Aturan CF)
     os.makedirs("models", exist_ok=True)
