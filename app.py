@@ -4,6 +4,7 @@ import joblib
 import json
 import numpy as np
 import os
+import altair as alt
 
 # 1. Konfigurasi Halaman Web
 st.set_page_config(page_title="Sistem Peringatan Dini Krisis Air Sultra", layout="wide", page_icon="💧")
