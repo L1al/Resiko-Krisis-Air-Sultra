@@ -13,7 +13,7 @@ Aplikasi ini diimplementasikan dalam bentuk *dashboard* interaktif menggunakan *
 
 ## 🚀 Live Demo
 Aplikasi dapat diakses secara langsung melalui tautan berikut:
-👉 **[[URL_STREAMLIT_ANDA]](https://resiko-krisisair-sultra.streamlit.app/
+👉 **[[DEMO]](https://resiko-krisisair-sultra.streamlit.app/
 )**
 
 ## 📂 Struktur Repositori
