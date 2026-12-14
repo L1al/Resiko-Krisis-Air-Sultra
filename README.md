@@ -32,14 +32,21 @@ Jika Anda ingin menjalankan proyek ini di komputer lokal, ikuti langkah berikut:
    git clone https://github.com/L1al/Resiko-Krisis-Air-Sultra.git
 
    python -m venv .venv
-# Windows:
-.\.venv\Scripts\activate
-# Mac/Linux:
-source .venv/bin/activate
 
-pip install -r requirements.txt
+Buat dan aktifkan Virtual Environment:
 
-python -m streamlit run app.py
+      # Windows:
+      .\.venv\Scripts\activate
+      # Mac/Linux:
+      source .venv/bin/activate
+
+Install dependensi:
+
+      pip install -r requirements.txt
+
+Jalankan Aplikasi Streamlit:
+
+      python -m streamlit run app.py
 
 Hasil Evaluasi Model
 
@@ -49,9 +56,10 @@ Hasil Evaluasi Model
 
     Validasi Silang (TimeSeriesSplit 5-Fold): Model terbukti stabil dengan standar deviasi yang sangat kecil, dan berhasil mengalahkan Baseline Persistensi (61.23%).
 
-    🤖 Pernyataan Penggunaan AI (AI Usage Statement)
+    
+   🤖 Pernyataan Penggunaan AI (AI Usage Statement)
 
-Sesuai dengan ketentuan Integritas Akademik pada Panduan Proyek Final:
+    Sesuai dengan ketentuan Integritas Akademik pada Panduan Proyek Final:
 
     Alat AI yang digunakan: ChatGPT / Gemini.
 
@@ -59,4 +67,4 @@ Sesuai dengan ketentuan Integritas Akademik pada Panduan Proyek Final:
 
     Cara memeriksa hasil: Seluruh logika Machine Learning, aturan Forward Chaining, dan Certainty Factor ditinjau dan dimodifikasi secara mandiri oleh penulis. Angka dan metrik evaluasi (Akurasi, F1-Score, CF) diverifikasi kesesuaiannya dengan output komputasi asli.
 
-Alat bantu kecerdasan buatan (AI) dimanfaatkan untuk membantu penyusunan struktur tulisan dan optimasi kode program, sementara pengolahan data, pengujian model, dan peninjauan isi paper dilakukan sepenuhnya oleh penulis.
+    Alat bantu kecerdasan buatan (AI) dimanfaatkan untuk membantu penyusunan struktur tulisan dan optimasi kode program, sementara pengolahan data, pengujian model, dan peninjauan isi paper dilakukan sepenuhnya oleh penulis.
