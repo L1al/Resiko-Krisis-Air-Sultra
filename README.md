@@ -29,5 +29,34 @@ Jika Anda ingin menjalankan proyek ini di komputer lokal, ikuti langkah berikut:
 
 1. **Clone repositori ini:**
    ```bash
-   git clone [https://github.com/USERNAME_ANDA/NAMA_REPO_ANDA.git](https://github.com/L1al/Resiko-Krisis-Air-Sultra)
-   cd NAMA_REPO_ANDA
+   git clone https://github.com/L1al/Resiko-Krisis-Air-Sultra.git
+
+   python -m venv .venv
+# Windows:
+.\.venv\Scripts\activate
+# Mac/Linux:
+source .venv/bin/activate
+
+pip install -r requirements.txt
+
+python -m streamlit run app.py
+
+Hasil Evaluasi Model
+
+    LDA: Akurasi 63.37% | Macro F1-Score 0.5729
+
+    QDA: Akurasi 65.24% | Macro F1-Score 0.6055
+
+    Validasi Silang (TimeSeriesSplit 5-Fold): Model terbukti stabil dengan standar deviasi yang sangat kecil, dan berhasil mengalahkan Baseline Persistensi (61.23%).
+
+    🤖 Pernyataan Penggunaan AI (AI Usage Statement)
+
+Sesuai dengan ketentuan Integritas Akademik pada Panduan Proyek Final:
+
+    Alat AI yang digunakan: ChatGPT / Gemini.
+
+    Bagian yang dibantu: Pembuatan boilerplate kode Python untuk integrasi Streamlit, debugging error library di Windows, dan penyusunan struktur dokumen.
+
+    Cara memeriksa hasil: Seluruh logika Machine Learning, aturan Forward Chaining, dan Certainty Factor ditinjau dan dimodifikasi secara mandiri oleh penulis. Angka dan metrik evaluasi (Akurasi, F1-Score, CF) diverifikasi kesesuaiannya dengan output komputasi asli.
+
+Alat bantu kecerdasan buatan (AI) dimanfaatkan untuk membantu penyusunan struktur tulisan dan optimasi kode program, sementara pengolahan data, pengujian model, dan peninjauan isi paper dilakukan sepenuhnya oleh penulis.
