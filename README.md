@@ -29,5 +29,5 @@ Jika Anda ingin menjalankan proyek ini di komputer lokal, ikuti langkah berikut:
 
 1. **Clone repositori ini:**
    ```bash
-   git clone https://github.com/USERNAME_ANDA/NAMA_REPO_ANDA.git
+   git clone [https://github.com/USERNAME_ANDA/NAMA_REPO_ANDA.git](https://github.com/L1al/Resiko-Krisis-Air-Sultra)
    cd NAMA_REPO_ANDA
